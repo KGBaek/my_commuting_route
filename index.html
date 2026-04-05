@@ -1,0 +1,446 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#0a0a0f" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="출퇴근앱" />
+  <title>동탄↔강남 출퇴근</title>
+  <link rel="manifest" href="manifest.json" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@300;400;500;700&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #0a0a0f;
+      --surface: #13131a;
+      --surface2: #1c1c27;
+      --border: rgba(255,255,255,0.07);
+      --border2: rgba(255,255,255,0.13);
+      --text: #f0f0f8;
+      --muted: #6b6b80;
+      --accent: #7c6ff7;
+      --accent2: #a78bfa;
+      --green: #34d399;
+      --amber: #fbbf24;
+      --blue: #60a5fa;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+    html, body { height: 100%; background: var(--bg); color: var(--text); font-family: 'Noto Sans KR', sans-serif; overflow-x: hidden; }
+    body { display: flex; flex-direction: column; min-height: 100vh; }
+
+    .header {
+      padding-top: calc(env(safe-area-inset-top, 16px) + 16px);
+      padding-left: 20px; padding-right: 20px; padding-bottom: 0;
+      background: var(--bg);
+    }
+    .header-inner { display: flex; justify-content: space-between; align-items: center; }
+    .app-title { font-size: 13px; font-weight: 500; color: var(--muted); letter-spacing: 0.08em; text-transform: uppercase; }
+    .now-time { font-family: 'DM Mono', monospace; font-size: 13px; color: var(--accent2); }
+
+    .route-strip {
+      margin: 20px 20px 0;
+      background: var(--surface);
+      border: 1px solid var(--border2);
+      border-radius: 16px;
+      padding: 14px 16px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .station-block { flex: 1; min-width: 0; }
+    .station-label { font-size: 10px; color: var(--muted); letter-spacing: 0.06em; margin-bottom: 6px; }
+    .station-select {
+      width: 100%;
+      background: var(--surface2);
+      border: 1px solid var(--border2);
+      border-radius: 10px;
+      padding: 8px 28px 8px 10px;
+      font-size: 15px; font-weight: 700;
+      color: var(--text);
+      font-family: 'Noto Sans KR', sans-serif;
+      appearance: none; -webkit-appearance: none; outline: none;
+      cursor: pointer; color-scheme: dark;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%236b6b80' stroke-width='1.5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E");
+      background-repeat: no-repeat;
+      background-position: right 8px center;
+    }
+    .station-select:focus { border-color: var(--accent); }
+    .station-line-tag { font-size: 10px; color: var(--muted); margin-top: 5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+    .swap-btn {
+      width: 36px; height: 36px; border-radius: 50%;
+      background: var(--surface2); border: 1px solid var(--border2);
+      display: flex; align-items: center; justify-content: center;
+      cursor: pointer; font-size: 16px; flex-shrink: 0;
+      transition: background 0.15s, transform 0.2s;
+      color: var(--accent2);
+    }
+    .swap-btn:active { background: var(--accent); transform: rotate(180deg); }
+
+    .tabs { display: flex; gap: 8px; margin: 12px 20px 0; }
+    .tab {
+      flex: 1; padding: 10px 0; border-radius: 10px; font-size: 13px; font-weight: 500;
+      border: 1px solid var(--border); background: var(--surface); color: var(--muted);
+      cursor: pointer; transition: all 0.15s; text-align: center;
+    }
+    .tab.active { background: var(--accent); border-color: var(--accent); color: #fff; }
+
+    .time-section { margin: 16px 20px 0; }
+    .time-label { font-size: 11px; color: var(--muted); letter-spacing: 0.06em; margin-bottom: 8px; }
+    input[type=time] {
+      width: 100%; background: var(--surface); border: 1px solid var(--border2);
+      border-radius: 12px; padding: 14px 20px; font-size: 28px;
+      font-family: 'DM Mono', monospace; font-weight: 500;
+      color: var(--text); color-scheme: dark;
+      appearance: none; -webkit-appearance: none; outline: none;
+      letter-spacing: 0.04em;
+    }
+    input[type=time]:focus { border-color: var(--accent); }
+
+    .search-btn {
+      margin: 16px 20px 0;
+      width: calc(100% - 40px);
+      padding: 16px;
+      background: var(--accent);
+      border: none; border-radius: 14px;
+      font-size: 16px; font-weight: 700; color: #fff;
+      cursor: pointer;
+      transition: opacity 0.15s, transform 0.1s;
+      position: relative; overflow: hidden;
+    }
+    .search-btn::after {
+      content: ''; position: absolute; inset: 0;
+      background: linear-gradient(135deg, rgba(255,255,255,0.1) 0%, transparent 60%);
+    }
+    .search-btn:active { opacity: 0.85; transform: scale(0.98); }
+
+    .results { padding: 16px 20px; display: flex; flex-direction: column; gap: 10px; flex: 1; }
+    .empty-state {
+      flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center;
+      color: var(--muted); font-size: 14px; gap: 12px; padding: 40px 20px; text-align: center;
+    }
+    .empty-icon { font-size: 48px; opacity: 0.4; }
+
+    .route-card {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 16px; padding: 16px 18px;
+      animation: fadeUp 0.25s ease both;
+    }
+    .route-card.best { border-color: var(--accent); }
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .route-card:nth-child(2) { animation-delay: 0.05s; }
+    .route-card:nth-child(3) { animation-delay: 0.1s; }
+
+    .card-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+    .badge { font-size: 10px; font-weight: 700; letter-spacing: 0.07em; padding: 3px 9px; border-radius: 99px; }
+    .badge-best { background: rgba(124,111,247,0.2); color: var(--accent2); }
+    .badge-fast { background: rgba(52,211,153,0.15); color: var(--green); }
+    .badge-cheap { background: rgba(251,191,36,0.15); color: var(--amber); }
+    .arr-time { font-family: 'DM Mono', monospace; font-size: 12px; color: var(--muted); }
+
+    .duration-row { display: flex; align-items: baseline; gap: 6px; margin-bottom: 8px; }
+    .duration { font-size: 32px; font-weight: 700; font-family: 'DM Mono', monospace; color: var(--text); }
+    .duration-unit { font-size: 14px; color: var(--muted); }
+
+    .route-detail { font-size: 12px; color: var(--muted); line-height: 1.8; margin-bottom: 10px; }
+    .tags { display: flex; flex-wrap: wrap; gap: 6px; }
+    .tag { font-size: 11px; padding: 4px 10px; border-radius: 99px; background: var(--surface2); color: var(--muted); border: 1px solid var(--border); }
+    .tag.transport { color: var(--blue); border-color: rgba(96,165,250,0.25); background: rgba(96,165,250,0.07); }
+
+    .no-route {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 16px; padding: 24px; text-align: center;
+      color: var(--muted); font-size: 14px; line-height: 1.8;
+    }
+
+    .naver-link {
+      margin: 4px 20px 0; padding: 13px; text-align: center;
+      border: 1px solid var(--border); border-radius: 12px;
+      font-size: 13px; color: var(--muted); cursor: pointer;
+      background: var(--surface); transition: border-color 0.15s, color 0.15s;
+    }
+    .naver-link:active { border-color: var(--green); color: var(--green); }
+
+    .bottom-spacer { height: calc(env(safe-area-inset-bottom, 0px) + 16px); }
+
+    .install-banner {
+      margin: 12px 20px 0; padding: 12px 16px;
+      background: rgba(124,111,247,0.1); border: 1px solid rgba(124,111,247,0.25);
+      border-radius: 12px; display: flex; align-items: center; gap: 12px;
+    }
+    .install-banner.hidden { display: none; }
+    .install-text { flex: 1; font-size: 12px; color: var(--accent2); line-height: 1.5; }
+    .install-btn { font-size: 12px; font-weight: 600; color: var(--accent2); background: rgba(124,111,247,0.2); border: 1px solid rgba(124,111,247,0.4); border-radius: 8px; padding: 6px 12px; cursor: pointer; white-space: nowrap; }
+    .install-close { color: var(--muted); cursor: pointer; font-size: 16px; padding: 4px; }
+  </style>
+</head>
+<body>
+
+<div class="header">
+  <div class="header-inner">
+    <div class="app-title">KG님의 출퇴근</div>
+    <div class="now-time" id="clock"></div>
+  </div>
+</div>
+
+<div class="install-banner hidden" id="install-banner">
+  <div class="install-text">홈 화면에 추가하면 앱처럼 쓸 수 있어요</div>
+  <div class="install-btn" id="install-btn">추가하기</div>
+  <div class="install-close" onclick="dismissInstall()">✕</div>
+</div>
+
+<div class="route-strip">
+  <div class="station-block">
+    <div class="station-label">출발</div>
+    <select class="station-select" id="from-select" onchange="onStationChange()"></select>
+    <div class="station-line-tag" id="from-line"></div>
+  </div>
+  <div class="swap-btn" onclick="swap()">⇄</div>
+  <div class="station-block" style="text-align:right;">
+    <div class="station-label">도착</div>
+    <select class="station-select" id="to-select" onchange="onStationChange()"></select>
+    <div class="station-line-tag" id="to-line"></div>
+  </div>
+</div>
+
+<div class="tabs">
+  <div class="tab active" id="tab-depart" onclick="setQuickDir('depart')">🌅 출근 기본값</div>
+  <div class="tab" id="tab-return" onclick="setQuickDir('return')">🌆 퇴근 기본값</div>
+</div>
+
+<div class="time-section">
+  <div class="time-label">출발 시간</div>
+  <input type="time" id="dep-time" value="08:00" />
+</div>
+
+<button class="search-btn" onclick="search()">최적 경로 찾기</button>
+
+<div class="results" id="results">
+  <div class="empty-state">
+    <div class="empty-icon">🚄</div>
+    <div>출발지와 도착지를 선택하고<br>경로를 검색하세요</div>
+  </div>
+</div>
+
+<div class="naver-link" id="naver-link" style="display:none;" onclick="openNaver()">
+  네이버 지도에서 실시간 시간표 확인 →
+</div>
+
+<div class="bottom-spacer"></div>
+
+<script>
+const STATIONS = [
+  { id:'dongtan',     name:'동탄역',        line:'SRT · GTX-A · 버스' },
+  { id:'suseo',       name:'수서역',        line:'SRT · GTX-A · 3호선' },
+  { id:'gangnam',     name:'강남역',        line:'2호선 · 신분당선' },
+  { id:'yangjae',     name:'양재역',        line:'3호선 · 신분당선' },
+  { id:'pangyo',      name:'판교역',        line:'신분당선 · GTX-A' },
+  { id:'suwon',       name:'수원역',        line:'1호선 · 수인분당선' },
+  { id:'sadang',      name:'사당역',        line:'2호선 · 4호선' },
+  { id:'seoul',       name:'서울역',        line:'1·4호선 · KTX' },
+  { id:'hongdae',     name:'홍대입구역',    line:'2호선 · 공항철도' },
+  { id:'yeouido',     name:'여의도역',      line:'5호선 · 9호선' },
+  { id:'jamsil',      name:'잠실역',        line:'2호선 · 8호선' },
+  { id:'gwanghwamun', name:'광화문역',      line:'5호선' },
+  { id:'gasan',       name:'가산디지털단지역', line:'1호선 · 7호선' },
+];
+
+const ROUTES = {
+  'dongtan-gangnam': [
+    { badge:'badge-best',  label:'추천',      dur:49, transports:['SRT','3호선'],      transfers:1, cost:'약 4,500원', steps:['SRT 동탄 출발 → 수서 (약 18분)','3호선 수서 → 강남 (약 24분)'] },
+    { badge:'badge-fast',  label:'가장 빠름', dur:45, transports:['GTX-A','신분당선'], transfers:1, cost:'약 5,200원', steps:['GTX-A 동탄 출발 → 수서 (약 15분)','신분당선 수서 → 강남 (약 30분)'] },
+    { badge:'badge-cheap', label:'저렴',      dur:85, transports:['직행좌석버스'],     transfers:0, cost:'약 2,800원', steps:['직행좌석버스 1007·3007 동탄 → 강남역 (약 85분)'] },
+  ],
+  'dongtan-suseo': [
+    { badge:'badge-best',  label:'추천',      dur:18, transports:['SRT'],    transfers:0, cost:'약 2,800원', steps:['SRT 동탄 출발 → 수서 (약 18분)'] },
+    { badge:'badge-fast',  label:'가장 빠름', dur:15, transports:['GTX-A'], transfers:0, cost:'약 3,500원', steps:['GTX-A 동탄 출발 → 수서 (약 15분)'] },
+  ],
+  'dongtan-pangyo': [
+    { badge:'badge-best',  label:'추천', dur:38, transports:['GTX-A'], transfers:0, cost:'약 4,000원', steps:['GTX-A 동탄 출발 → 판교 (약 38분)'] },
+    { badge:'badge-cheap', label:'저렴', dur:60, transports:['버스'],   transfers:0, cost:'약 2,800원', steps:['광역버스 동탄 → 판교 (약 60분)'] },
+  ],
+  'dongtan-suwon': [
+    { badge:'badge-best', label:'추천', dur:30, transports:['버스'], transfers:0, cost:'약 1,800원', steps:['버스 동탄 → 수원역 (약 30분)'] },
+  ],
+  'dongtan-sadang': [
+    { badge:'badge-best', label:'추천', dur:65, transports:['SRT','3·4호선'], transfers:2, cost:'약 4,500원', steps:['SRT 동탄 → 수서 (약 18분)','3호선 수서 → 교대, 2호선 → 사당 (약 47분)'] },
+  ],
+  'dongtan-seoul': [
+    { badge:'badge-best',  label:'추천', dur:35, transports:['SRT'], transfers:0, cost:'약 5,000원', steps:['SRT 동탄 출발 → 서울역 직통 (약 35분)'] },
+    { badge:'badge-cheap', label:'저렴', dur:90, transports:['버스'], transfers:0, cost:'약 2,800원', steps:['광역버스 동탄 → 서울역 (약 90분)'] },
+  ],
+  'dongtan-yeouido': [
+    { badge:'badge-best', label:'추천', dur:60, transports:['SRT','9호선'], transfers:1, cost:'약 4,800원', steps:['SRT 동탄 → 수서 (약 18분)','9호선 수서 → 여의도 (약 40분)'] },
+  ],
+  'dongtan-jamsil': [
+    { badge:'badge-best', label:'추천', dur:40, transports:['SRT','8호선'], transfers:1, cost:'약 4,000원', steps:['SRT 동탄 → 수서 (약 18분)','8호선 수서 → 잠실 (약 20분)'] },
+  ],
+  'dongtan-yangjae': [
+    { badge:'badge-best', label:'추천', dur:52, transports:['SRT','신분당선'], transfers:1, cost:'약 4,500원', steps:['SRT 동탄 → 수서 (약 18분)','신분당선 수서 → 양재 (약 20분)'] },
+  ],
+  'gangnam-suseo': [
+    { badge:'badge-best', label:'추천',      dur:24, transports:['3호선'],   transfers:0, cost:'약 1,450원', steps:['3호선 강남 출발 → 수서 (약 24분)'] },
+    { badge:'badge-fast', label:'가장 빠름', dur:20, transports:['신분당선'], transfers:0, cost:'약 1,750원', steps:['신분당선 강남 → 수서 (약 20분)'] },
+  ],
+  'gangnam-sadang': [
+    { badge:'badge-best', label:'추천', dur:10, transports:['2호선'], transfers:0, cost:'약 1,450원', steps:['2호선 강남 출발 → 사당 (약 10분)'] },
+  ],
+  'gangnam-hongdae': [
+    { badge:'badge-best', label:'추천', dur:20, transports:['2호선'], transfers:0, cost:'약 1,450원', steps:['2호선 강남 출발 → 홍대입구 (약 20분)'] },
+  ],
+  'gangnam-yeouido': [
+    { badge:'badge-best', label:'추천', dur:22, transports:['9호선'], transfers:1, cost:'약 1,650원', steps:['9호선 환승 후 여의도 방향 (약 22분)'] },
+  ],
+  'gangnam-seoul': [
+    { badge:'badge-best', label:'추천', dur:30, transports:['2호선','1호선'], transfers:1, cost:'약 1,650원', steps:['2호선 강남 → 시청, 1호선 → 서울역 (약 30분)'] },
+  ],
+};
+
+function getRouteKey(fromId, toId) {
+  const key = fromId + '-' + toId;
+  const rev = toId + '-' + fromId;
+  if (ROUTES[key]) return ROUTES[key];
+  if (ROUTES[rev]) return ROUTES[rev];
+  return null;
+}
+
+function addMins(t, m) {
+  const [h, mn] = t.split(':').map(Number);
+  const tot = h * 60 + mn + m;
+  return String(Math.floor(tot/60)%24).padStart(2,'0') + ':' + String(tot%60).padStart(2,'0');
+}
+
+function populateSelects() {
+  const f = document.getElementById('from-select');
+  const t = document.getElementById('to-select');
+  STATIONS.forEach(s => {
+    f.innerHTML += `<option value="${s.id}">${s.name}</option>`;
+    t.innerHTML += `<option value="${s.id}">${s.name}</option>`;
+  });
+  f.value = 'dongtan';
+  t.value = 'gangnam';
+  updateLineTags();
+}
+
+function updateLineTags() {
+  const fId = document.getElementById('from-select').value;
+  const tId = document.getElementById('to-select').value;
+  document.getElementById('from-line').textContent = (STATIONS.find(s=>s.id===fId)||{}).line||'';
+  document.getElementById('to-line').textContent   = (STATIONS.find(s=>s.id===tId)||{}).line||'';
+}
+
+function onStationChange() {
+  updateLineTags();
+  document.getElementById('results').innerHTML = '<div class="empty-state"><div class="empty-icon">🚄</div><div>경로를 검색하세요</div></div>';
+  document.getElementById('naver-link').style.display = 'none';
+}
+
+function setQuickDir(d) {
+  document.getElementById('tab-depart').className = 'tab'+(d==='depart'?' active':'');
+  document.getElementById('tab-return').className = 'tab'+(d==='return'?' active':'');
+  if (d === 'depart') {
+    document.getElementById('from-select').value = 'dongtan';
+    document.getElementById('to-select').value   = 'gangnam';
+    document.getElementById('dep-time').value    = '08:00';
+  } else {
+    document.getElementById('from-select').value = 'gangnam';
+    document.getElementById('to-select').value   = 'dongtan';
+    document.getElementById('dep-time').value    = '18:30';
+  }
+  updateLineTags();
+  onStationChange();
+}
+
+function swap() {
+  const f = document.getElementById('from-select');
+  const t = document.getElementById('to-select');
+  [f.value, t.value] = [t.value, f.value];
+  updateLineTags();
+  onStationChange();
+}
+
+function search() {
+  const dep    = document.getElementById('dep-time').value;
+  const fromId = document.getElementById('from-select').value;
+  const toId   = document.getElementById('to-select').value;
+  if (!dep) return;
+
+  const container = document.getElementById('results');
+
+  if (fromId === toId) {
+    container.innerHTML = '<div class="no-route">출발지와 도착지가 같아요.<br>다른 역을 선택해주세요.</div>';
+    document.getElementById('naver-link').style.display = 'none';
+    return;
+  }
+
+  const routes = getRouteKey(fromId, toId);
+  if (!routes) {
+    container.innerHTML = '<div class="no-route">해당 구간 경로 정보가 없어요.<br>아래 네이버 지도에서 확인해보세요.</div>';
+    document.getElementById('naver-link').style.display = 'block';
+    return;
+  }
+
+  container.innerHTML = routes.map((r, i) => `
+    <div class="route-card ${i===0?'best':''}" style="animation-delay:${i*0.07}s">
+      <div class="card-header">
+        <span class="badge ${r.badge}">${r.label.toUpperCase()}</span>
+        <span class="arr-time">도착 ${addMins(dep, r.dur)}</span>
+      </div>
+      <div class="duration-row">
+        <span class="duration">${r.dur}</span>
+        <span class="duration-unit">분 소요</span>
+      </div>
+      <div class="route-detail">${r.steps.map(s=>'• '+s).join('<br>')}</div>
+      <div class="tags">
+        ${r.transports.map(t=>`<span class="tag transport">${t}</span>`).join('')}
+        <span class="tag">환승 ${r.transfers}회</span>
+        <span class="tag">${r.cost}</span>
+      </div>
+    </div>
+  `).join('');
+
+  document.getElementById('naver-link').style.display = 'block';
+}
+
+function openNaver() {
+  const fId = document.getElementById('from-select').value;
+  const tId = document.getElementById('to-select').value;
+  const fS  = STATIONS.find(s=>s.id===fId);
+  const tS  = STATIONS.find(s=>s.id===tId);
+  if (!fS||!tS) return;
+  window.open(`https://map.naver.com/v5/directions/-/${encodeURIComponent(fS.name)}/${encodeURIComponent(tS.name)}/transit`,'_blank');
+}
+
+function updateClock() {
+  const now = new Date();
+  document.getElementById('clock').textContent =
+    String(now.getHours()).padStart(2,'0') + ':' + String(now.getMinutes()).padStart(2,'0');
+}
+updateClock();
+setInterval(updateClock, 10000);
+
+let deferredPrompt = null;
+window.addEventListener('beforeinstallprompt', e => {
+  e.preventDefault(); deferredPrompt = e;
+  document.getElementById('install-banner').classList.remove('hidden');
+});
+document.getElementById('install-btn').addEventListener('click', async () => {
+  if (!deferredPrompt) return;
+  deferredPrompt.prompt();
+  await deferredPrompt.userChoice;
+  deferredPrompt = null;
+  document.getElementById('install-banner').classList.add('hidden');
+});
+function dismissInstall() { document.getElementById('install-banner').classList.add('hidden'); }
+
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(()=>{});
+
+populateSelects();
+</script>
+</body>
+</html>
